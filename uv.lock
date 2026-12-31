@@ -920,7 +920,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115.12" },
     { name = "graphviz", specifier = ">=0.21" },
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "intersect-sdk-common", specifier = "==0.9.5" },
+    { name = "intersect-sdk-common", specifier = ">=0.10.0a3,<0.11.0" },
     { name = "jsonschema", specifier = ">=4.25.1" },
     { name = "minio", specifier = ">=7.2.15" },
     { name = "paho-mqtt", specifier = ">=2.1.0" },
@@ -955,7 +955,7 @@ dev = [
 
 [[package]]
 name = "intersect-sdk-common"
-version = "0.9.5"
+version = "0.10.0a3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "minio" },
@@ -963,9 +963,9 @@ dependencies = [
     { name = "pika" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/39/4d/283e91e55fb23a7f95c9c5fe9fe95826bc9691ea7ea345efe338638230c0/intersect_sdk_common-0.9.5.tar.gz", hash = "sha256:d36a099f4b53b2e61e8db8e218ac011ae887a00d3975484f74bd59e11f01c646", size = 31602, upload-time = "2026-05-28T21:57:14.573Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ef/32/7e9eb033391fe3fef93c12cb0aa1263d565b274425ee49062a5539c31033/intersect_sdk_common-0.10.0a3.tar.gz", hash = "sha256:d1843d313c50b015e9d67ad9b53891fa8747580bcd2c9e4ac603dd00befd50ef", size = 35244, upload-time = "2026-09-30T15:33:47.157Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/97/1128c72328d79656619a89c9e16e4c3b785714d97013deba9cba228307fe/intersect_sdk_common-0.9.5-py3-none-any.whl", hash = "sha256:48d91f06d3f217b4cf08425ebd47cf49ab2a0423728547c8669c6ec2840d05f7", size = 44014, upload-time = "2026-05-28T21:57:15.397Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/d6/2d8e2a73f2605a06dfa7aefc5a60fdf99b7d8b19c795d23ce17408a03143/intersect_sdk_common-0.10.0a3-py3-none-any.whl", hash = "sha256:fe0cb3bc0f42512070f8f4aa32b978df8c5191457bd72d300cc97bd186c8a70c", size = 47488, upload-time = "2026-09-30T15:33:46.096Z" },
 ]
 
 [[package]]

@@ -65,7 +65,7 @@ def test_event_task_defaults_to_once_mode():
                 'tasks': [
                     {
                         'id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'capability',
                         'event_name': 'condition_met',
                         'task_dependencies': [],
@@ -96,7 +96,7 @@ def test_count_mode_requires_positive_event_count():
                     'tasks': [
                         {
                             'id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4',
-                            'hierarchy': 'org.fac.system.subsystem.service',
+                            'hierarchy': 'example-system/service',
                             'capability': 'capability',
                             'event_name': 'histogram_updated',
                             'event_mode': 'count',
@@ -126,7 +126,7 @@ def test_persistent_mode_rejects_event_count():
                     'tasks': [
                         {
                             'id': 'cccccccc-cccc-4ccc-8ccc-ccccccccccc4',
-                            'hierarchy': 'org.fac.system.subsystem.service',
+                            'hierarchy': 'example-system/service',
                             'capability': 'capability',
                             'event_name': 'histogram_updated',
                             'event_mode': 'persistent',

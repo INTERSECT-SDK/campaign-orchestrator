@@ -29,7 +29,7 @@ class _FakeClient:
         self.broadcasts.append(message)
 
     def get_orchestrator_hierarchy(self) -> str:
-        return 'test.orchestrator'
+        return 'test/orchestrator'
 
 
 @pytest.fixture
@@ -41,7 +41,7 @@ def repository() -> InMemoryCampaignRepository:
 def simple_campaign() -> Campaign:
     task = Task(
         id=uuid.uuid4(),
-        hierarchy='org.fac.system.subsystem.service',
+        hierarchy='example-system/service',
         capability='measure',
         operation_id='op_measure',
         event_name=None,

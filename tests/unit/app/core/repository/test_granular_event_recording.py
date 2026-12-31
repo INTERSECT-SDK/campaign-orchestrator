@@ -31,14 +31,14 @@ def simple_campaign():
     """Create a simple campaign for testing."""
     task1 = Task(
         id=uuid.uuid4(),
-        hierarchy='org.fac.system.subsystem.service1',
+        hierarchy='example-system/service1',
         capability='measurement',
         operation_id='measure',
         task_dependencies=[],
     )
     task2 = Task(
         id=uuid.uuid4(),
-        hierarchy='org.fac.system.subsystem.service2',
+        hierarchy='example-system/service2',
         capability='analysis',
         operation_id='analyze',
         task_dependencies=[task1.id],

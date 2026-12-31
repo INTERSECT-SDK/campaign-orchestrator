@@ -56,6 +56,7 @@ services:
     environment:
       PRODUCTION: "true"
       API_KEY: "test-api-key-12345678901234567890"
+      SYSTEM_NAME: "example-system"
       BROKER_HOST: "broker"
       BROKER_PORT: "5672"
       BROKER_USERNAME: "intersect_username"
@@ -78,16 +79,49 @@ services:
       start_period: 30s
       timeout: 5s
 
+  # gives the random-number-service its configuration
+  registry-service:
+    image: "${REGISTRY_SERVICE_IMAGE:-ghcr.io/intersect-sdk/registry-service:latest}"
+    environment:
+      PRODUCTION: "true"
+      SECRET_NAME: "changemechangeme"
+      AUTH_IMPLEMENTATION: "rudimentary"
+      # allows Services to use this key without having to be registered
+      DEVELOPMENT_API_KEY: "example-service-key"
+      ALEMBIC_RUN_MIGRATIONS: "false"
+      SYSTEM_NAME: "example-system"
+      SERVER_PORT: "8000"
+      BROKER_HOST: "broker"
+      BROKER_PORT: "5672"
+      BROKER_PROTOCOL: "amqp0.9.1"
+      BROKER_APPLICATION: "rabbitmq"
+      BROKER_ROOT_USERNAME: "intersect_username"
+      BROKER_ROOT_PASSWORD: "intersect_password"
+      BROKER_CLIENT_USERNAME: "client"
+      BROKER_CLIENT_PASSWORD: "client"
+      BROKER_CLIENT_API_KEY: "example-client-key"
+      BROKER_MANAGEMENT_URI: "http://broker:15672"
+      POSTGRESQL_USERNAME: "unused"
+      POSTGRESQL_PASSWORD: "unused"
+      POSTGRESQL_HOST: "unused"
+      POSTGRESQL_DATABASE: "unused"
+    depends_on:
+      broker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/ping')"]
+      interval: 5s
+      retries: 10
+      start_period: 10s
+      timeout: 5s
+
   random-number-service:
     build:
       context: ./services/random_number_service/
       dockerfile: Dockerfile
     environment:
-      BROKER_HOST: "broker"
-      BROKER_PORT: "5672"
-      BROKER_USERNAME: "intersect_username"
-      BROKER_PASSWORD: "intersect_password"
-      BROKER_PROTOCOL: "amqp0.9.1"
+      REGISTRY_SERVICE_URL: "http://registry-service:8000"
+      REGISTRY_SERVICE_API_KEY: "example-service-key"
     depends_on:
-      broker:
+      registry-service:
         condition: service_healthy

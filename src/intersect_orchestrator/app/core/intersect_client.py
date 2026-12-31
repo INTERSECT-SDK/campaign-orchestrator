@@ -39,10 +39,8 @@ _EVENT_QUEUE_NAME_PREFIX = 'intersect-orchestrator-events'
 # "intersect_sdk_common.exceptions.IntersectSetupError: Channel # is not valid, it must be
 # alphanumeric and can only contain the following special characters: * # / -", and '*#' is
 # treated as a single literal word, so it never matches a real event channel. Spell the event
-# channel out instead: an INTERSECT hierarchy is always five parts
-# (organization/facility/system/subsystem/service, with subsystem rendered as '-' when unset)
-# and services publish events on '<hierarchy>/events/<capability>/<event>'.
-EVENT_WILDCARD_CHANNEL = '*/*/*/*/*/events/*/*'
+# channel out instead: services publish events on '<system>/<service>/events/<capability>/<event>'.
+EVENT_WILDCARD_CHANNEL = '*/*/events/*/*'
 
 
 class CoreServiceIntersectClient:
@@ -82,10 +80,14 @@ class CoreServiceIntersectClient:
                     password=settings.BROKER_PASSWORD,
                     port=settings.BROKER_PORT,
                     host=settings.BROKER_HOST,
+                    system_name=settings.SYSTEM_NAME,
+                    # core services manage their own queues
+                    is_root=True,
                 )
             ]
         )
 
+        self._system_name = settings.SYSTEM_NAME
         self.orchestrator_base_topic = f'{settings.SYSTEM_NAME}/orchestrator'
         """
         Base topic for orchestrator when providing a return channel for reply messages
@@ -93,9 +95,6 @@ class CoreServiceIntersectClient:
         TODO - the registry service needs to make sure to disallow non-root users from subscribing to this channel (publishing is universal)
         """
         _log.info(f'Orchestrator base topic: {self.orchestrator_base_topic}')
-        _log.info(
-            f'Orchestrator hierarchy: {self._channel_to_hierarchy(self.orchestrator_base_topic)}'
-        )
         _log.info(f'Subscribing to response channel: {self.orchestrator_base_topic}/response')
 
         self.control_plane_manager.add_subscription_channel(
@@ -169,8 +168,8 @@ class CoreServiceIntersectClient:
         self._event_subscription_registered = True
 
     def get_orchestrator_hierarchy(self) -> str:
-        """Return orchestrator source hierarchy in dot-separated header format."""
-        return self._channel_to_hierarchy(self.orchestrator_base_topic)
+        """Return the address of the orchestrator, services send their responses to it."""
+        return self.orchestrator_base_topic
 
     def publish_request_message(
         self,
@@ -185,24 +184,15 @@ class CoreServiceIntersectClient:
         INTERSECT control-plane channels use '/' separators. Broker-specific
         transports (AMQP/MQTT) perform any additional conversion internally.
         """
-        channel = f'{self._hierarchy_to_channel(service_hierarchy)}/request'
-        self.control_plane_manager.publish_message(
+        channel = f'{service_hierarchy}/request'
+        self.control_plane_manager.publish_message_single(
             channel,
             payload,
             content_type,
             headers,
             persist=persist,
+            system_name=self._system_name,
         )
-
-    @staticmethod
-    def _hierarchy_to_channel(hierarchy: str) -> str:
-        """Map dot-separated hierarchy to protocol-agnostic channel separator format."""
-        return hierarchy.replace('.', '/')
-
-    @staticmethod
-    def _channel_to_hierarchy(channel: str) -> str:
-        """Map protocol-agnostic channel separator format to dot-separated hierarchy."""
-        return channel.replace('/', '.')
 
     def set_campaign_orchestrator(self, orchestrator: CampaignOrchestrator) -> None:
         """Assign the campaign orchestrator for broker callbacks."""

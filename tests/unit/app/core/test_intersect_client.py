@@ -12,12 +12,8 @@ from intersect_orchestrator.app.core.intersect_client import (
     CoreServiceIntersectClient,
 )
 
-# An INTERSECT hierarchy is always five parts (subsystem is rendered as '-' when
-# unset), and services publish events on '<hierarchy>/events/<capability>/<event>'.
-_EXAMPLE_EVENT_CHANNEL = (
-    'random-organization/random-facility/random-system/random-subsystem/'
-    'random-service/events/RandomNumberGenerator/newMeasurement'
-)
+# Services publish events on '<system>/<service>/events/<capability>/<event>'.
+_EXAMPLE_EVENT_CHANNEL = 'example-system/random-service/events/RandomNumberGenerator/newMeasurement'
 
 
 def _wildcard_to_regex(channel: str) -> re.Pattern[str]:
@@ -50,9 +46,9 @@ def test_event_wildcard_channel_matches_a_service_event_channel() -> None:
 @pytest.mark.parametrize(
     'channel',
     [
-        'random-organization/random-facility/random-system/random-subsystem/random-service/request',
-        'random-organization/random-facility/random-system/random-subsystem/random-service/response',
-        'random-organization/random-facility/random-system/random-subsystem/random-service/lifecycle',
+        'example-system/random-service/request',
+        'example-system/random-service/response',
+        'example-system/random-service/lifecycle',
     ],
 )
 def test_event_wildcard_channel_ignores_non_event_channels(channel: str) -> None:
