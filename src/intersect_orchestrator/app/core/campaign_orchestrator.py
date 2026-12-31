@@ -300,6 +300,10 @@ class CampaignOrchestrator:
                     )
             return
 
+        if headers.message_state not in ('COMPLETE', 'ERROR'):
+            logger.debug('Request %s is still in progress', headers.request_id)
+            return
+
         campaign_id = headers.campaign_id
 
         state = self._get_state_for_campaign_alias(campaign_id)
@@ -355,7 +359,7 @@ class CampaignOrchestrator:
             else:
                 payload = message
 
-            if headers.has_error:
+            if headers.message_state == 'ERROR':
                 self._handle_request_reply_service_error(
                     state,
                     raw_headers,
@@ -476,7 +480,7 @@ class CampaignOrchestrator:
         """Handle error responses from services.
 
         Assumes that the Service messed up, that we have a campaign ID for event hooks,
-        and that we have a source in "org.fac.sys.subsys.svc" format.
+        and that we have a source in "system/service" format.
         """
 
         logger.debug(

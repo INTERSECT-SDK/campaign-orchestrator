@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import Annotated, ClassVar
 
 from intersect_sdk import (
-    HierarchyConfig,
     IntersectBaseCapabilityImplementation,
     IntersectEventDefinition,
     IntersectService,
@@ -276,27 +275,11 @@ class RandomServiceRandomNumGenCapabilityImpl(IntersectBaseCapabilityImplementat
 
     @staticmethod
     def run() -> None:
-        from_config_file = {
-            'brokers': [
-                {
-                    'username': os.getenv('BROKER_USERNAME'),
-                    'password': os.getenv('BROKER_PASSWORD'),
-                    'host': os.getenv('BROKER_HOST'),
-                    'port': os.getenv('BROKER_PORT'),
-                    'protocol': os.getenv('BROKER_PROTOCOL'),
-                },
-            ],
-        }
         config = IntersectServiceConfig(
-            hierarchy=HierarchyConfig(
-                organization='random-organization',
-                facility='random-facility',
-                system='random-system',
-                subsystem='random-subsystem',
-                service='random-service',
-            ),
+            registry_service_url=os.environ['REGISTRY_SERVICE_URL'],
+            api_key=os.environ['REGISTRY_SERVICE_API_KEY'],
+            service_name='random-service',
             status_interval=30.0,
-            **from_config_file,
         )
         capability = RandomServiceRandomNumGenCapabilityImpl()
         service = IntersectService([capability], config)

@@ -39,11 +39,11 @@ class FakeClient:
     def subscribe_to_events(
         self, service_hierarchy: str, capability_name: str, event_name: str
     ) -> None:
-        channel = f'{service_hierarchy.replace(".", "/")}/events/{capability_name}/{event_name}'
+        channel = f'{service_hierarchy}/events/{capability_name}/{event_name}'
         self.event_subscriptions.append(channel)
 
     def get_orchestrator_hierarchy(self) -> str:
-        return self.orchestrator_base_topic.replace('/', '.')
+        return self.orchestrator_base_topic
 
     def publish_request_message(
         self,
@@ -53,7 +53,7 @@ class FakeClient:
         headers: dict[str, str],
         persist: bool = True,
     ) -> None:
-        channel = f'{service_hierarchy.replace(".", "/")}/request'
+        channel = f'{service_hierarchy}/request'
         self.control_plane_manager.publish_message(channel, payload, content_type, headers, persist)
 
 
@@ -75,7 +75,7 @@ def _make_campaign(campaign_id: uuid.UUID, step_id: uuid.UUID) -> Campaign:
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'test-capability',
                         'operation_id': 'test-operation',
                         'output': None,
@@ -105,7 +105,7 @@ def _make_event_campaign(campaign_id: uuid.UUID, step_id: uuid.UUID) -> Campaign
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'RandomNumberGenerator',
                         'event_name': 'newMeasurement',
                         'output': None,
@@ -140,7 +140,7 @@ def _make_event_mode_campaign(
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'RandomNumberGenerator',
                         'event_name': 'newMeasurement',
                         'event_mode': event_mode,
@@ -172,12 +172,12 @@ def test_handle_broker_message_completes_step() -> None:
         b'{}',
         'application/json',
         {
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.service',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/service',
             'campaign_id': str(campaign_id),
             'request_id': str(step_id),
             'message_id': str(uuid.uuid4()),
-            'destination': 'test.orchestrator',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -209,7 +209,7 @@ def test_dispatch_request_uses_task_input_defaults_in_payload() -> None:
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'RandomNumberGenerator',
                         'operation_id': 'generate_random_number',
                         'output': None,
@@ -243,8 +243,8 @@ def test_dispatch_request_uses_task_input_defaults_in_payload() -> None:
     published_channel = published[0]
     published_payload = published[1]
     published_headers = published[3]
-    assert published_channel == 'org/fac/system/subsystem/service/request'
-    assert published_headers['source'] == 'test.orchestrator'
+    assert published_channel == 'example-system/service/request'
+    assert published_headers['source'] == 'test/orchestrator'
     assert json.loads(published_payload.decode('utf-8')) == {
         'seed': 7,
         'stream_id': 'x',
@@ -262,7 +262,7 @@ def test_dispatch_event_subscribes_to_service_events() -> None:
     orchestrator.submit_campaign(campaign)
 
     assert client.event_subscriptions == [
-        'org/fac/system/subsystem/service/events/RandomNumberGenerator/newMeasurement'
+        'example-system/service/events/RandomNumberGenerator/newMeasurement'
     ]
 
 
@@ -281,7 +281,7 @@ def test_handle_event_broker_message_completes_event_task() -> None:
         'application/json',
         {
             'message_id': str(uuid.uuid4()),
-            'source': 'org.fac.system.subsystem.service',
+            'source': 'example-system/service',
             'created_at': '2024-01-01T00:00:00Z',
             'sdk_version': '0.0.1',
             'data_handler': 'MESSAGE',
@@ -309,7 +309,7 @@ def test_once_event_task_completes_permanently_after_first_match() -> None:
 
     headers = {
         'message_id': str(uuid.uuid4()),
-        'source': 'org.fac.system.subsystem.service',
+        'source': 'example-system/service',
         'created_at': '2024-01-01T00:00:00Z',
         'sdk_version': '0.0.1',
         'data_handler': 'MESSAGE',
@@ -344,7 +344,7 @@ def test_count_event_task_completes_after_configured_matches() -> None:
 
     headers = {
         'message_id': str(uuid.uuid4()),
-        'source': 'org.fac.system.subsystem.service',
+        'source': 'example-system/service',
         'created_at': '2024-01-01T00:00:00Z',
         'sdk_version': '0.0.1',
         'data_handler': 'MESSAGE',
@@ -376,7 +376,7 @@ def test_persistent_event_task_reactivates_after_match() -> None:
 
     headers = {
         'message_id': str(uuid.uuid4()),
-        'source': 'org.fac.system.subsystem.service',
+        'source': 'example-system/service',
         'created_at': '2024-01-01T00:00:00Z',
         'sdk_version': '0.0.1',
         'data_handler': 'MESSAGE',
@@ -417,7 +417,7 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
                 'tasks': [
                     {
                         'id': str(first_event_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'SurrogateDiffraction',
                         'event_name': 'condition_met',
                         'event_mode': 'once',
@@ -428,7 +428,7 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
                     },
                     {
                         'id': str(first_request_id),
-                        'hierarchy': 'org.fac.system.subsystem.instrument',
+                        'hierarchy': 'example-system/instrument',
                         'capability': 'InstrumentControl',
                         'operation_id': 'move_sample',
                         'output': None,
@@ -438,7 +438,7 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
                     },
                     {
                         'id': str(second_event_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'SurrogateDiffraction',
                         'event_name': 'condition_met',
                         'event_mode': 'once',
@@ -449,7 +449,7 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
                     },
                     {
                         'id': str(second_request_id),
-                        'hierarchy': 'org.fac.system.subsystem.instrument',
+                        'hierarchy': 'example-system/instrument',
                         'capability': 'InstrumentControl',
                         'operation_id': 'move_sample',
                         'output': None,
@@ -467,7 +467,7 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
 
     event_headers = {
         'message_id': str(uuid.uuid4()),
-        'source': 'org.fac.system.subsystem.service',
+        'source': 'example-system/service',
         'created_at': '2024-01-01T00:00:00Z',
         'sdk_version': '0.0.1',
         'data_handler': 'MESSAGE',
@@ -489,12 +489,12 @@ def test_once_event_chain_advances_one_gate_per_event() -> None:
         b'{}',
         'application/json',
         {
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.instrument',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/instrument',
             'campaign_id': str(campaign_id),
             'request_id': str(first_request_id),
             'message_id': str(uuid.uuid4()),
-            'destination': 'test.orchestrator',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'InstrumentControl.move_sample',
@@ -533,7 +533,7 @@ def test_persistent_listener_closes_when_campaign_completes() -> None:
                 'tasks': [
                     {
                         'id': str(event_task_id),
-                        'hierarchy': 'org.fac.system.subsystem.analysis',
+                        'hierarchy': 'example-system/analysis',
                         'capability': 'LiveStreamAnalysis',
                         'event_name': 'histogram_updated',
                         'event_mode': 'persistent',
@@ -544,7 +544,7 @@ def test_persistent_listener_closes_when_campaign_completes() -> None:
                     },
                     {
                         'id': str(request_task_id),
-                        'hierarchy': 'org.fac.system.subsystem.surrogate',
+                        'hierarchy': 'example-system/surrogate',
                         'capability': 'SurrogateDiffraction',
                         'operation_id': 'update_with_data',
                         'output': None,
@@ -562,7 +562,7 @@ def test_persistent_listener_closes_when_campaign_completes() -> None:
 
     event_headers = {
         'message_id': str(uuid.uuid4()),
-        'source': 'org.fac.system.subsystem.analysis',
+        'source': 'example-system/analysis',
         'created_at': '2024-01-01T00:00:00Z',
         'sdk_version': '0.0.1',
         'data_handler': 'MESSAGE',
@@ -575,12 +575,12 @@ def test_persistent_listener_closes_when_campaign_completes() -> None:
         b'{}',
         'application/json',
         {
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.surrogate',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/surrogate',
             'campaign_id': str(campaign_id),
             'request_id': str(request_task_id),
             'message_id': str(uuid.uuid4()),
-            'destination': 'test.orchestrator',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'SurrogateDiffraction.update_with_data',
@@ -618,7 +618,7 @@ def test_event_task_payload_populates_downstream_request_inputs_without_explicit
                 'tasks': [
                     {
                         'id': str(event_task_id),
-                        'hierarchy': 'org.fac.system.subsystem.analysis',
+                        'hierarchy': 'example-system/analysis',
                         'capability': 'LiveStreamAnalysis',
                         'event_name': 'histogram_updated',
                         'output': None,
@@ -642,7 +642,7 @@ def test_event_task_payload_populates_downstream_request_inputs_without_explicit
                     },
                     {
                         'id': str(request_task_id),
-                        'hierarchy': 'org.fac.system.subsystem.surrogate',
+                        'hierarchy': 'example-system/surrogate',
                         'capability': 'SurrogateDiffraction',
                         'operation_id': 'update_with_data',
                         'output': None,
@@ -707,9 +707,9 @@ def test_handle_broker_message_emits_error() -> None:
             'campaign_id': str(campaign_id),
             'request_id': str(step_id),
             'message_id': str(uuid.uuid4()),
-            'has_error': 'true',
-            'source': 'org.fac.system.subsystem.service',
-            'destination': 'test.orchestrator',
+            'message_state': 'ERROR',
+            'source': 'example-system/service',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -923,9 +923,9 @@ def test_handle_broker_message_invalid_json() -> None:
             'campaign_id': str(campaign_id),
             'request_id': str(step_id),
             'message_id': str(uuid.uuid4()),
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.service',
-            'destination': 'test.orchestrator',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/service',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -958,9 +958,9 @@ def test_handle_broker_message_unknown_campaign() -> None:
             'campaign_id': str(uuid.uuid4()),
             'request_id': str(uuid.uuid4()),
             'message_id': str(uuid.uuid4()),
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.service',
-            'destination': 'test.orchestrator',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/service',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -1007,9 +1007,9 @@ def test_handle_broker_message_wrong_node_id() -> None:
             'campaign_id': str(campaign_id),
             'request_id': str(wrong_step_id),  # Different from step_id
             'message_id': str(uuid.uuid4()),
-            'has_error': 'false',
-            'source': 'org.fac.system.subsystem.service',
-            'destination': 'test.orchestrator',
+            'message_state': 'COMPLETE',
+            'source': 'example-system/service',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -1042,9 +1042,9 @@ def test_handle_broker_message_with_error_message() -> None:
         {
             'campaign_id': str(campaign_id),
             'request_id': str(step_id),
-            'has_error': 'true',
-            'source': 'org.fac.system.subsystem.service',
-            'destination': 'test.orchestrator',
+            'message_state': 'ERROR',
+            'source': 'example-system/service',
+            'destination': 'test/orchestrator',
             'sdk_version': '0.0.1',
             'created_at': '2024-01-01T00:00:00Z',
             'operation_id': 'test-capability.test-operation',
@@ -1079,7 +1079,7 @@ def _make_iterative_campaign(
                 'tasks': [
                     {
                         'id': str(sid),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'test-capability',
                         'operation_id': 'test-operation',
                         'output': None,
@@ -1104,12 +1104,12 @@ def _make_iterative_campaign(
 
 def _reply_headers(campaign_id: uuid.UUID, step_id: uuid.UUID) -> dict[str, str]:
     return {
-        'has_error': 'false',
-        'source': 'org.fac.system.subsystem.service',
+        'message_state': 'COMPLETE',
+        'source': 'example-system/service',
         'campaign_id': str(campaign_id),
         'request_id': str(step_id),
         'message_id': str(uuid.uuid4()),
-        'destination': 'test.orchestrator',
+        'destination': 'test/orchestrator',
         'sdk_version': '0.0.1',
         'created_at': '2024-01-01T00:00:00Z',
         'operation_id': 'test-capability.test-operation',
@@ -1229,7 +1229,7 @@ def test_task_dependencies_gate_dispatch() -> None:
                 'tasks': [
                     {
                         'id': str(task_a),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op-a',
                         'output': None,
@@ -1239,7 +1239,7 @@ def test_task_dependencies_gate_dispatch() -> None:
                     },
                     {
                         'id': str(task_b),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op-b',
                         'output': None,
@@ -1303,7 +1303,7 @@ def test_failed_task_assert_objective_repeats_task_until_met() -> None:
                 'tasks': [
                     {
                         'id': str(task_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op',
                         'task_objectives': {
@@ -1362,7 +1362,7 @@ def test_task_assert_objective_blocks_dependants_until_met() -> None:
                 'tasks': [
                     {
                         'id': str(task_a),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op-a',
                         'task_objectives': {
@@ -1374,7 +1374,7 @@ def test_task_assert_objective_blocks_dependants_until_met() -> None:
                     },
                     {
                         'id': str(task_b),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op-b',
                         'task_dependencies': [str(task_a)],
@@ -1426,7 +1426,7 @@ def test_task_iterate_objective_repeats_only_its_task() -> None:
                 'tasks': [
                     {
                         'id': str(task_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'op',
                         'task_objectives': {
@@ -1478,7 +1478,7 @@ def test_output_value_wired_to_dependent_task_input() -> None:
                 'tasks': [
                     {
                         'id': str(task_a),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'initialize-op',
                         'output': {
@@ -1494,7 +1494,7 @@ def test_output_value_wired_to_dependent_task_input() -> None:
                     },
                     {
                         'id': str(task_b),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'update-op',
                         'output': None,
@@ -1568,7 +1568,7 @@ def test_cross_group_output_resolves_to_downstream_group_input() -> None:
                 'tasks': [
                     {
                         'id': str(task_init),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'initialize-workflow',
                         'output': {
@@ -1591,7 +1591,7 @@ def test_cross_group_output_resolves_to_downstream_group_input() -> None:
                 'tasks': [
                     {
                         'id': str(task_update),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'cap',
                         'operation_id': 'update-workflow',
                         'output': None,
@@ -1666,7 +1666,7 @@ def test_dispatch_request_with_raw_string_schema() -> None:
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'dial',
                         'operation_id': 'get_workflow_data',
                         'output': None,
@@ -1716,7 +1716,7 @@ def test_dispatch_request_with_raw_integer_schema() -> None:
                 'tasks': [
                     {
                         'id': str(step_id),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'SomeCapability',
                         'operation_id': 'some_operation',
                         'output': None,
@@ -1775,7 +1775,7 @@ def test_dispatch_request_with_raw_string_from_resolved_value() -> None:
                 'tasks': [
                     {
                         'id': str(task_init),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'dial',
                         'operation_id': 'init_workflow',
                         'output': {
@@ -1797,7 +1797,7 @@ def test_dispatch_request_with_raw_string_from_resolved_value() -> None:
                 'tasks': [
                     {
                         'id': str(task_get_data),
-                        'hierarchy': 'org.fac.system.subsystem.service',
+                        'hierarchy': 'example-system/service',
                         'capability': 'dial',
                         'operation_id': 'get_workflow_data',
                         'output': None,
@@ -1835,3 +1835,37 @@ def test_dispatch_request_with_raw_string_from_resolved_value() -> None:
     assert task_get_data_payload == real_workflow_id, (
         f"Expected raw string '{real_workflow_id}' but got: {task_get_data_payload}"
     )
+
+
+@pytest.mark.parametrize(
+    'message_state',
+    [
+        'DATA_REQUEST_PROCESSING_STARTED',
+        'USER_FUNCTION_PROCESSING_STARTED',
+        'DATA_RESPONSE_PROCESSING_STARTED',
+    ],
+)
+def test_in_progress_reply_does_not_complete_step(message_state: str) -> None:
+    client = FakeClient()
+    orchestrator = CampaignOrchestrator(client)
+    campaign_id, step_id = uuid.uuid4(), uuid.uuid4()
+    orchestrator.submit_campaign(_make_campaign(campaign_id, step_id))
+    before = _event_types(client.broadcasts)
+
+    orchestrator.handle_request_reply_broker_message(
+        b'null',
+        'application/json',
+        {
+            'message_state': message_state,
+            'source': 'example-system/service',
+            'campaign_id': str(campaign_id),
+            'request_id': str(step_id),
+            'message_id': str(uuid.uuid4()),
+            'destination': 'test/orchestrator',
+            'sdk_version': '0.10.0',
+            'created_at': '2024-01-01T00:00:00Z',
+            'operation_id': 'test-capability.test-operation',
+        },
+    )
+
+    assert _event_types(client.broadcasts) == before

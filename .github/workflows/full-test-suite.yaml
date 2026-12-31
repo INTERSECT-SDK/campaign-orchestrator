@@ -100,13 +100,35 @@ jobs:
       - name: Build and start random-number-service
         run: |
           docker build -t random-number-service ./services/random_number_service/
-          docker run -d --name rng-service \
+          # gives the random-number-service its configuration
+          docker run -d --name registry-service \
             --network host \
+            -e SECRET_NAME=changemechangeme \
+            -e AUTH_IMPLEMENTATION=rudimentary \
+            -e DEVELOPMENT_API_KEY=example-service-key \
+            -e ALEMBIC_RUN_MIGRATIONS=false \
+            -e SYSTEM_NAME=example-system \
+            -e SERVER_PORT=8002 \
             -e BROKER_HOST=localhost \
             -e BROKER_PORT=5672 \
-            -e BROKER_USERNAME=intersect_username \
-            -e BROKER_PASSWORD=intersect_password \
             -e BROKER_PROTOCOL=amqp0.9.1 \
+            -e BROKER_APPLICATION=rabbitmq \
+            -e BROKER_ROOT_USERNAME=intersect_username \
+            -e BROKER_ROOT_PASSWORD=intersect_password \
+            -e BROKER_CLIENT_USERNAME=client \
+            -e BROKER_CLIENT_PASSWORD=client \
+            -e BROKER_CLIENT_API_KEY=example-client-key \
+            -e BROKER_MANAGEMENT_URI=http://localhost:15672 \
+            -e POSTGRESQL_USERNAME=unused \
+            -e POSTGRESQL_PASSWORD=unused \
+            -e POSTGRESQL_HOST=unused \
+            -e POSTGRESQL_DATABASE=unused \
+            ghcr.io/intersect-sdk/registry-service:latest
+          timeout 60 bash -c 'until curl -sf http://localhost:8002/api/v1/ping; do sleep 1; done'
+          docker run -d --name rng-service \
+            --network host \
+            -e REGISTRY_SERVICE_URL=http://localhost:8002 \
+            -e REGISTRY_SERVICE_API_KEY=example-service-key \
             random-number-service
           # Give the service time to connect to the broker
           sleep 15

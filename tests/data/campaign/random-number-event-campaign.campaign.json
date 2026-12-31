@@ -11,7 +11,7 @@
       "tasks": [
         {
           "id": "e8dca8a9-e249-4bd9-9fdb-7f987f68f95d",
-          "hierarchy": "random-organization.random-facility.random-system.random-subsystem.random-service",
+          "hierarchy": "example-system/random-service",
           "capability": "RandomNumberGenerator",
           "operation_id": "start_measurement",
           "event_name": null,
@@ -47,7 +47,7 @@
         },
         {
           "id": "f5bbf89a-5738-4d95-b278-e905ecaabd52",
-          "hierarchy": "random-organization.random-facility.random-system.random-subsystem.random-service",
+          "hierarchy": "example-system/random-service",
           "capability": "RandomNumberGenerator",
           "operation_id": null,
           "event_name": "newMeasurement",
